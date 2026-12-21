@@ -23,6 +23,11 @@ using System.Collections.Generic;
 namespace Soenneker.Google.Calendar.Runners.OpenApiClient.Utils;
 public sealed class FileOperationsUtil : IFileOperationsUtil
 {
+    private static readonly Action<ILogger, string, Exception?> _logDeletedFile =
+        LoggerMessage.Define<string>(LogLevel.Information, default, "Deleted file: {FilePath}");
+    private static readonly Action<ILogger, string, Exception?> _logDeletedDirectory =
+        LoggerMessage.Define<string>(LogLevel.Information, default, "Deleted empty directory: {DirectoryPath}");
+
     private readonly ILogger<FileOperationsUtil> _logger;
     private readonly IConfiguration _configuration;
     private readonly IGitUtil _gitUtil;
@@ -108,8 +113,7 @@ public sealed class FileOperationsUtil : IFileOperationsUtil
                     try
                     {
                         await _fileUtil.Delete(file, ignoreMissing: true, log: false, cancellationToken);
-                        if (_logger.IsEnabled(LogLevel.Information))
-                            _logger.LogInformation("Deleted file: {FilePath}", file);
+                        _logDeletedFile(_logger, file, null);
                     }
                     catch (Exception ex)
                     {
@@ -130,8 +134,7 @@ public sealed class FileOperationsUtil : IFileOperationsUtil
                     if (!System.IO.Directory.EnumerateFileSystemEntries(dir).Any())
                     {
                         await _directoryUtil.Delete(dir, cancellationToken);
-                        if (_logger.IsEnabled(LogLevel.Information))
-                            _logger.LogInformation("Deleted empty directory: {DirectoryPath}", dir);
+                        _logDeletedDirectory(_logger, dir, null);
                     }
                 }
                 catch (Exception ex)
